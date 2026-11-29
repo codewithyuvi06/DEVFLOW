@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from 'crypto';
 import { Repository } from '../models/Repository';
 import { Team } from '../models/Team';
 import { PullRequest } from '../models/PullRequest';
@@ -17,13 +18,56 @@ import { env } from '../config/env';
 import { Project } from '../models/Project';
 import { Issue } from '../models/Issue';
 export const githubStart = asyncHandler(async (req, res) => {
- if (!githubOAuthConfigured()) throw new ApiError(503, 'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to .env');
- const state = String(req.query.state ?? ''); if (!state || state.length < 16) throw new ApiError(400, 'OAuth state is required');
- const url = new URL('https://github.com/login/oauth/authorize'); url.searchParams.set('client_id', env.GITHUB_CLIENT_ID); url.searchParams.set('redirect_uri', env.GITHUB_CALLBACK_URL); url.searchParams.set('scope', 'read:user user:email repo'); url.searchParams.set('state', state);
- res.redirect(url.toString());
+  if (!githubOAuthConfigured()) {
+    throw new ApiError(
+      503,
+      'GitHub OAuth is not configured. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to .env',
+    );
+  }
+
+  const state = randomBytes(32).toString('hex');
+
+  res.cookie('devflow_github_oauth_state', state, {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAME_SITE,
+    path: '/',
+    maxAge: 10 * 60 * 1000,
+  });
+
+  const url = new URL('https://github.com/login/oauth/authorize');
+  url.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+  url.searchParams.set('redirect_uri', env.GITHUB_CALLBACK_URL);
+  url.searchParams.set('scope', 'read:user user:email repo');
+  url.searchParams.set('state', state);
+
+  res.redirect(url.toString());
 });
 
 export const githubCallback = asyncHandler(async (req, res) => {
+  // Validate OAuth state
+  const returnedState = String(req.query.state ?? '');
+  const storedState = req.cookies?.devflow_github_oauth_state;
+
+  res.clearCookie('devflow_github_oauth_state', {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAME_SITE,
+    path: '/',
+  });
+
+  if (
+    typeof storedState !== 'string' ||
+    !returnedState ||
+    storedState.length !== returnedState.length ||
+    !timingSafeEqual(
+      Buffer.from(storedState),
+      Buffer.from(returnedState),
+    )
+  ) {
+    throw new ApiError(403, 'Invalid or expired GitHub OAuth state');
+  }
+
   const code = String(req.query.code ?? '');
 
   if (!code) {

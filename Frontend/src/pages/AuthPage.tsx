@@ -61,8 +61,14 @@ navigate('/', { replace: true })
   }
 
   function handleSocialLogin(provider: string) {
-    setError(`${provider} sign-in is not configured yet.`)
+  if (provider === 'GitHub') {
+    window.location.href =
+      'http://localhost:4000/api/v1/integrations/github/start'
+    return
   }
+
+  setError(`${provider} sign-in is not configured yet.`)
+}
 
   return (
     <main className="auth-page">

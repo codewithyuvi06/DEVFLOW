@@ -66,7 +66,8 @@ useEffect(() => {
   }
 }
 function connectGitHub() {
-  window.location.href = 'http://localhost:4000/api/v1/integrations/github/start?state=devflow-github-connect-2026'
+  window.location.href =
+    'http://localhost:4000/api/v1/integrations/github/start';
 }
   return <div className="page-stack">
     <PageHeader eyebrow="MAKE IT YOURS" title="Settings" description="Manage your profile, preferences, and workspace connections." action={<button className="button button-primary" onClick={handleSave}

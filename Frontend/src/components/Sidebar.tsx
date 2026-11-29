@@ -26,12 +26,6 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <button className="icon-button mobile-close" onClick={onClose} aria-label="Close sidebar"><X size={18}/></button>
         </div>
 
-        <button className="workspace-switcher">
-          <div className="workspace-avatar">S</div>
-          <div className="workspace-copy"><strong>Stark Industries</strong><span>Free workspace</span></div>
-          <ChevronDown size={15} className="muted-icon" />
-        </button>
-
         <div className="nav-section-label">WORKSPACE</div>
         <nav className="sidebar-nav">
           {primaryLinks.map(({ to, label, icon: Icon, count }) => (

@@ -306,6 +306,40 @@ tbody tr:hover { background: #17101e; }
 .assignee-cell .avatar { width: 23px; height: 23px; }
 .due-today { color: #ff9aab; }
 .priority-label { display: inline-flex; align-items: center; gap: 6px; }
+.status-select,
+.priority-label {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #160d1b;
+  border: 1px solid #3E065F;
+  border-radius: 7px;
+  padding: 7px 28px 7px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e9dff0;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.status-select:hover,
+.priority-label:hover {
+  border-color: #8E05C2;
+  background-color: #21102b;
+}
+
+.status-select:focus,
+.priority-label:focus {
+  border-color: #8E05C2;
+  box-shadow: 0 0 0 2px rgba(142, 5, 194, 0.2);
+}
+
+.status-select option,
+.priority-label option {
+  background: #160d1b;
+  color: #ffffff;
+}
 .priority-text-urgent { color: #fb8ca0; }.priority-text-high { color: #ffb077; }.priority-text-medium { color: #e8c16b; }.priority-text-low { color: #a395ad; }
 .issue-summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border: 1px solid #2a1e32; border-radius: 10px; background: #110c15; overflow: hidden; }
 .issue-summary-strip > div { display: flex; align-items: center; gap: 9px; padding: 15px 17px; border-right: 1px solid #2a1e32; }
