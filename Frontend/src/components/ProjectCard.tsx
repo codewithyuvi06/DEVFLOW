@@ -5,7 +5,13 @@ export default function ProjectCard({ project, onOpen }: { project: Project; onO
   return <article className="project-card">
     <div className="project-card-top">
       <div className="project-mark" style={{ '--project-color': project.color } as React.CSSProperties}>{project.name.split(' ').map(w => w[0]).join('').slice(0,2)}</div>
-      <button className="icon-button subtle-button" aria-label={`More options for ${project.name}`} onClick={() => window.alert(`${project.name}: project actions will be connected to the API later.`)}><MoreHorizontal size={19}/></button>
+      <button
+  className="icon-button subtle-button"
+  aria-label={`More options for ${project.name}`}
+  onClick={() => onOpen?.(project)}
+>
+  <MoreHorizontal size={19} />
+</button>
     </div>
     <button className="project-title-button" onClick={() => onOpen?.(project)}><h3>{project.name}<ArrowUpRight size={15}/></h3></button>
     <p className="project-description">{project.description}</p>

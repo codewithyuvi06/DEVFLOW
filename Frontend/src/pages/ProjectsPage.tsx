@@ -16,6 +16,8 @@ import EmptyState from '../components/EmptyState'
 import type { Project, ProjectStatus } from '../types'
 import {
   createProject as createBackendProject,
+  updateProject as updateBackendProject,
+  deleteProject as deleteBackendProject,
   getProjects,
   getTeams,
   type BackendProject,
@@ -56,6 +58,8 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [editingProject, setEditingProject] = useState(false)
+  const [deletingProject, setDeletingProject] = useState(false)
 
   async function loadProjects() {
     setLoading(true)
@@ -131,6 +135,67 @@ export default function ProjectsPage() {
       setSaving(false)
     }
   }
+
+  async function handleUpdateProject(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+
+  if (!selectedProject) return
+
+  const data = new FormData(e.currentTarget)
+  const name = String(data.get('name') || '').trim()
+  const description = String(data.get('description') || '').trim()
+
+  if (!name) {
+    setError('Project name is required.')
+    return
+  }
+
+  setSaving(true)
+  setError('')
+
+  try {
+    await updateBackendProject(selectedProject.id, {
+      name,
+      description,
+    })
+
+    setEditingProject(false)
+    setSelectedProject(null)
+    await loadProjects()
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : 'Failed to update project.',
+    )
+  } finally {
+    setSaving(false)
+  }
+}
+
+async function handleDeleteProject() {
+  if (!selectedProject) return
+
+  const confirmed = window.confirm(
+    `Are you sure you want to archive "${selectedProject.name}"?`,
+  )
+
+  if (!confirmed) return
+
+  setDeletingProject(true)
+  setError('')
+
+  try {
+    await deleteBackendProject(selectedProject.id)
+
+    setSelectedProject(null)
+    await loadProjects()
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : 'Failed to archive project.',
+    )
+  } finally {
+    setDeletingProject(false)
+  }
+}
 
   return (
     <div className="page-stack">
@@ -276,41 +341,117 @@ export default function ProjectsPage() {
       )}
 
       {selectedProject && (
-        <Modal
-          title={selectedProject.name}
-          description={selectedProject.description}
-          onClose={() => setSelectedProject(null)}
-          submitLabel="Done"
-          onSubmit={e => {
+  <Modal
+    title={editingProject ? 'Edit project' : selectedProject.name}
+    description={
+      editingProject
+        ? 'Update your project information.'
+        : selectedProject.description
+    }
+    onClose={() => {
+      if (!saving && !deletingProject) {
+        setSelectedProject(null)
+        setEditingProject(false)
+      }
+    }}
+    submitLabel={
+      editingProject
+        ? saving
+          ? 'Saving...'
+          : 'Save changes'
+        : 'Done'
+    }
+    onSubmit={
+      editingProject
+        ? handleUpdateProject
+        : e => {
             e.preventDefault()
             setSelectedProject(null)
-          }}
+          }
+    }
+  >
+    {editingProject ? (
+      <>
+        <label className="form-label">
+          Project name <span>*</span>
+          <input
+            className="form-input"
+            name="name"
+            defaultValue={selectedProject.name}
+            required
+            disabled={saving}
+          />
+        </label>
+
+        <label className="form-label">
+          Description
+          <textarea
+            className="form-input form-textarea"
+            name="description"
+            defaultValue={selectedProject.description}
+            rows={3}
+            disabled={saving}
+          />
+        </label>
+
+        <button
+          type="button"
+          className="button"
+          onClick={() => setEditingProject(false)}
+          disabled={saving}
         >
-          <div className="detail-summary-grid">
-            <div>
-              <span>Status</span>
-              <strong>{selectedProject.status}</strong>
-            </div>
-            <div>
-              <span>Progress</span>
-              <strong>{selectedProject.progress}%</strong>
-            </div>
-            <div>
-              <span>Tasks complete</span>
-              <strong>
-                {selectedProject.tasksDone} / {selectedProject.tasksTotal}
-              </strong>
-            </div>
-            <div>
-              <span>Repository</span>
-              <strong>{selectedProject.repo}</strong>
-            </div>
+          Cancel editing
+        </button>
+      </>
+    ) : (
+      <>
+        <div className="detail-summary-grid">
+          <div>
+            <span>Status</span>
+            <strong>{selectedProject.status}</strong>
           </div>
-          <p className="modal-note">
-            Project information is loaded from your DEVFLOW backend.
-          </p>
-        </Modal>
-      )}
+          <div>
+            <span>Progress</span>
+            <strong>{selectedProject.progress}%</strong>
+          </div>
+          <div>
+            <span>Tasks complete</span>
+            <strong>
+              {selectedProject.tasksDone} / {selectedProject.tasksTotal}
+            </strong>
+          </div>
+          <div>
+            <span>Repository</span>
+            <strong>{selectedProject.repo}</strong>
+          </div>
+        </div>
+
+        <p className="modal-note">
+          Project information is loaded from your DEVFLOW backend.
+        </p>
+
+        <div className="project-actions" style={{ display: 'flex', gap: '10px' }}>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => setEditingProject(true)}
+          >
+            Edit project
+          </button>
+
+          <button
+            type="button"
+            className="button"
+            onClick={() => void handleDeleteProject()}
+            disabled={deletingProject}
+          >
+            {deletingProject ? 'Deleting...' : 'Delete project'}
+          </button>
+        </div>
+      </>
+    )}
+  </Modal>
+)}
     </div>
   )
 }

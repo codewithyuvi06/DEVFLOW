@@ -71,3 +71,30 @@ export async function createProject(input: {
 
   return response.data
 }
+
+export async function updateProject(
+  projectId: string,
+  input: {
+    name: string
+    description: string
+  },
+) {
+  const response = await apiRequest<ApiResponse<BackendProject>>(
+    `/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  )
+
+  return response.data
+}
+
+export async function deleteProject(projectId: string) {
+  await apiRequest<ApiResponse<null>>(
+    `/projects/${encodeURIComponent(projectId)}`,
+    {
+      method: 'DELETE',
+    },
+  )
+}

@@ -87,18 +87,20 @@ export const archiveProject = asyncHandler(async (req, res) => {
 
   if (!team) throw new ApiError(403, 'Access denied')
 
-  project.archivedAt = new Date()
-  await project.save()
+  const projectId = project.id
+  const projectName = project.name
+  const teamId = String(project.team)
+
+  await Project.findByIdAndDelete(project._id)
 
   await logActivity({
-    team: String(project.team),
+    team: teamId,
     actor: req.user!.id,
     type: 'project',
-    action: 'archived project',
-    target: project.name,
-    targetId: project.id
+    action: 'deleted project',
+    target: projectName,
+    targetId: projectId
   })
 
-  success(res, null, 'Project archived')
+  success(res, null, 'Project permanently deleted')
 })
-
